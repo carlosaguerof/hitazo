@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no">
+<title>Hitazo</title>
+<link rel="icon" href="data:,">
+<!-- Si un archivo de la app no llega, ninguna pantalla se pinta y la página quedaría vacía. Esto va aquí, y no en un
+     módulo, porque los módulos son lo que falla. app.js pone `data-ver` al pintar: el mensaje no sale, o se quita solo. -->
+<style>
+  #no-cargo { display: none; }
+  [data-fallo] body:not([data-ver]) #no-cargo { display: flex; }
+</style>
+<script>
+  {
+    const fallo = () => { document.documentElement.dataset.fallo = ''; };
+    setTimeout(fallo, 5000);
+    // Un archivo que falla avisa de inmediato, sin esperar.
+    addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') fallo(); }, true);
+  }
+</script>
+<link rel="preload" href="fuentes/Anton-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <div id="no-cargo" role="alert">
+    <p>No cargó bien. Revisa el internet.</p>
+    <button class="principal" onclick="location.reload()">Reintentar</button>
+  </div>
+  <p id="sin-internet" class="aviso" role="status" hidden>No hay internet. Spotify no podrá abrir la canción hasta que vuelva.</p>
+  <p id="aviso" class="aviso" role="alert" hidden></p>
+
+  <section data-pantalla="inicio" hidden>
+    <div class="cartel">
+      <div class="tira"></div>
+      <h1 class="rotulo" tabindex="-1">Hitazo</h1>
+      <p class="lema">¿De qué año es?</p>
+      <p id="datos-estado" class="cuantas-quedan" role="status"></p>
+      <p id="datos-nota" class="nota" hidden></p>
+      <button id="actualizar" class="chico"></button>
+    </div>
+    <div class="acciones">
+      <div id="nivel" hidden>
+        <p id="cual-nivel" class="rubro">¿Qué tan difícil?</p>
+        <div id="niveles" role="group" aria-labelledby="cual-nivel"></div>
+      </div>
+      <p id="pendiente" class="pista" hidden></p>
+      <button class="principal siguiente">¡Que suene!</button>
+      <div id="recordatorio" class="boleto" hidden>
+        <p id="sin-guardar"></p>
+        <div class="par">
+          <button class="guardar chico">Guardar historial</button>
+          <button id="descartar" class="chico">Ahora no</button>
+        </div>
+      </div>
+      <div class="pie">
+        <button id="nueva" class="discreto">Nueva partida</button>
+        <button id="abrir-historial" class="discreto">Historial</button>
+        <button class="reglas discreto">Cómo se juega</button>
+      </div>
+    </div>
+  </section>
+
+  <section data-pantalla="confirmar" class="pregunta" hidden>
+    <div class="centro">
+      <h1 class="rotulo" tabindex="-1">¿Partida nueva?</h1>
+      <p>Todas las tarjetas de año vuelven a estar disponibles. Las canciones que ya salieron siguen sin repetirse.</p>
+    </div>
+    <div class="acciones">
+      <button id="confirmar" class="principal">¡Arrancamos!</button>
+      <button class="guardar">Guardar historial</button>
+      <button id="no-confirmar" class="discreto">Cancelar</button>
+    </div>
+  </section>
+
+  <section data-pantalla="historial" class="hoja" hidden>
+    <div class="cabeza"><h1 tabindex="-1">Historial</h1></div>
+    <p class="cuantas-quedan"></p>
+    <dl id="marcador" hidden></dl>
+    <p>Guárdalo por si se borra o si cambias de celular. Solo lleva claves, sin títulos.</p>
+    <div class="acciones al-fondo">
+      <button class="guardar principal">Guardar historial</button>
+      <button id="recuperar">Recuperar historial</button>
+      <div>
+        <button id="olvidar" aria-describedby="por-que-no">Olvidar las que ya oímos</button>
+        <p id="por-que-no" class="pista" hidden></p>
+      </div>
+      <button class="inicio discreto">Volver al inicio</button>
+    </div>
+  </section>
+
+  <section data-pantalla="copiar" class="hoja" hidden>
+    <div class="cabeza"><h1 tabindex="-1">Copia tu historial</h1></div>
+    <p id="como-copiar">Toca «Copiar» y pégalo en Notas o en un chat contigo.</p>
+    <textarea id="texto-historial" readonly spellcheck="false" aria-label="Texto del historial"></textarea>
+    <div class="acciones">
+      <button id="copiar" class="principal">Copiar</button>
+      <button id="copiado">Listo</button>
+    </div>
+  </section>
+
+  <section data-pantalla="recuperar" class="hoja" hidden>
+    <div class="cabeza"><h1 tabindex="-1">Recuperar historial</h1></div>
+    <p>Pega aquí el texto que guardaste. Todavía no se cambia nada.</p>
+    <textarea id="texto-pegado" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Texto del historial guardado"></textarea>
+    <div class="acciones">
+      <p id="error-pegado" class="aviso" role="alert" hidden></p>
+      <button id="revisar" class="principal">Revisar</button>
+      <button class="al-historial discreto">Cancelar</button>
+    </div>
+  </section>
+
+  <section data-pantalla="sumar" class="pregunta" hidden>
+    <div class="centro">
+      <h1 class="rotulo" tabindex="-1">¿Sumar este historial?</h1>
+      <p id="que-trae" class="dato"></p>
+      <p id="que-falta" class="aviso" hidden></p>
+      <p>Se suma a lo que ya hay en este celular. No se borra nada.</p>
+    </div>
+    <div class="acciones">
+      <button id="sumar" class="principal">Sumar</button>
+      <button class="al-historial discreto">Cancelar</button>
+    </div>
+  </section>
+
+  <section data-pantalla="olvidar" class="pregunta" hidden>
+    <div class="centro">
+      <h1 class="rotulo" tabindex="-1">¿Olvidar las que ya oímos?</h1>
+      <p id="que-olvida" class="dato"></p>
+      <p>La última que oyeron se queda, para que no salga enseguida. No se puede deshacer: si quieres conservarlas, guarda antes el historial.</p>
+    </div>
+    <div class="acciones">
+      <button id="si-olvidar" class="principal">Olvidar</button>
+      <button class="al-historial discreto">Cancelar</button>
+    </div>
+  </section>
+
+  <section data-pantalla="lista" hidden>
+    <h1 class="oculto" tabindex="-1">Canción lista</h1>
+    <button id="volver">Volver</button>
+    <p id="reciclada" class="aviso" hidden>Ya oyeron todas las canciones disponibles. Va una repetida.</p>
+    <a id="reproducir" class="enlace-web" draggable="false" aria-label="Reproducir: inclina la pantalla hacia abajo, da un toque corto en cualquier parte y deja el celular boca abajo en la mesa">
+      <strong class="rotulo">Voltea y&nbsp;toca</strong>
+      <span>Pantalla hacia abajo</span>
+      <span>Un toque corto donde sea</span>
+      <span>Déjalo en la mesa</span>
+    </a>
+  </section>
+
+  <section data-pantalla="juego" hidden>
+    <div class="centro">
+      <h1 class="rotulo" tabindex="-1">¿Ya decidieron todos?</h1>
+      <p>Cuando ya nadie pueda cambiar su respuesta:</p>
+    </div>
+    <div class="acciones">
+      <div>
+        <button id="revelar" class="principal mantener" aria-describedby="pista-revelar"><span class="avance"></span><span>¡Que se sepa!</span></button>
+        <p id="pista-revelar" class="pista">Mantén presionado un segundo.</p>
+      </div>
+      <div>
+        <a class="boton enlace-web" draggable="false">Que suene otra vez</a>
+        <p class="pista">Si Spotify no se abrió. Si se abrió pero no suena, dale play.</p>
+      </div>
+      <button class="reglas discreto">Cómo se juega</button>
+    </div>
+  </section>
+
+  <section data-pantalla="revelada" hidden>
+    <div class="tira"></div>
+    <div class="centro">
+      <div id="del-anio" hidden>
+        <button id="frase-1" class="frase discreto" aria-expanded="false" aria-controls="explicacion-1"><span></span><i aria-hidden="true"></i></button>
+        <p id="explicacion-1" class="explicacion" hidden></p>
+        <button id="frase-2" class="frase discreto" aria-expanded="false" aria-controls="explicacion-2"><span></span><i aria-hidden="true"></i></button>
+        <p id="explicacion-2" class="explicacion" hidden></p>
+      </div>
+      <div class="faja">
+        <h1 class="anio rotulo" tabindex="-1"></h1>
+        <p id="nota-anio" hidden></p>
+      </div>
+      <p id="titulo"></p>
+      <p id="artista"></p>
+    </div>
+    <div class="acciones">
+      <button class="principal siguiente">¡Otra, otra!</button>
+      <button class="inicio discreto">Volver al inicio</button>
+    </div>
+  </section>
+
+  <section data-pantalla="reglamento" class="hoja" hidden>
+    <article id="reglamento"></article>
+    <div class="barra"><button id="cerrar-reglas" class="principal">¡Ya entendí!</button></div>
+  </section>
+
+  <div id="calma" hidden></div>
+  <noscript>Hitazo necesita JavaScript para funcionar.</noscript>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
